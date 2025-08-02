@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard - MKU Club Connect</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- Modal Overlays -->
+    <div class="modal-overlay" id="members-modal-overlay">
+      <div class="modal">
+        <div class="modal-header">
+          <h4>Club Members</h4>
+          <button class="modal-close">&times;</button>
+        </div>
+        <div class="modal-content" id="members-modal-content"></div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="announcement-modal-overlay">
+      <div class="modal">
+        <div class="modal-header">
+          <h4>New Announcement</h4>
+          <button class="modal-close">&times;</button>
+        </div>
+        <div class="modal-content" id="announcement-modal-content">
+          <textarea
+            id="modal-announcement-text"
+            placeholder="Enter announcement text"
+          ></textarea>
+          <div class="modal-footer">
+            <button
+              id="modal-post-announcement-btn"
+              class="post-announcement-btn"
+            >
+              Post Announcement
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="edit-club-modal-overlay">
+      <div class="modal">
+        <div class="modal-header">
+          <h4>Edit Club Details</h4>
+          <button class="modal-close">&times;</button>
+        </div>
+        <div class="modal-content" id="edit-club-modal-content"></div>
+      </div>
+    </div>
+    <header>
+      <h1>MKU Club Connect Admin</h1>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="recommendations.html">Clubs</a>
+        <a href="#" id="logout-link">Logout</a>
+      </nav>
+    </header>
+
+    <main>
+      <h2>Your Managed Clubs</h2>
+
+      <section id="admin-clubs">
+        <!-- Admin clubs will be loaded here -->
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const currentUser = storage.getCurrentUser();
+        const adminClubsContainer = document.getElementById("admin-clubs");
+
+        if (!currentUser) {
+          alert("Please login to access admin dashboard");
+          window.location.href = "login.html";
+          return;
+        }
+
+        // Logout functionality
+        document
+          .getElementById("logout-link")
+          .addEventListener("click", function (e) {
+            e.preventDefault();
+            logout();
+            window.location.href = "index.html";
+          });
+
+        // Load clubs managed by current user
+        const clubs = storage.getClubs();
+        const adminClubs = clubs.filter(
+          (club) => club.admin_username === currentUser.username
+        );
+
+        if (adminClubs.length === 0) {
+          adminClubsContainer.innerHTML =
+            "<p>You are not an admin of any clubs.</p>";
+          return;
+        }
+
+        adminClubs.forEach((club) => {
+          const clubSection = document.createElement("section");
+          clubSection.className = "admin-club";
+          clubSection.dataset.clubId = club.id;
+          clubSection.innerHTML = `
+                    <h3>${club.name}</h3>
+                    <p>${club.description}</p>
+                    <p class="members-count">Members: <strong>${
+                      club.members.length
+                    }</strong></p>
+                    
+                    <div class="club-actions">
+                        <button class="view-members-btn" data-club-id="${
+                          club.id
+                        }">View Members</button>
+                        <button class="add-announcement-btn" data-club-id="${
+                          club.id
+                        }">Add Announcement</button>
+                        <button class="edit-club-btn" data-club-id="${
+                          club.id
+                        }">Edit Club</button>
+                        <button class="delete-club-btn" data-club-id="${
+                          club.id
+                        }">Delete Club</button>
+                    </div>
+
+                    <div class="edit-form" id="edit-form-${
+                      club.id
+                    }" style="display:none;">
+                        <h4>Edit Club Details</h4>
+                        <div class="form-group">
+                            <label>Club Name</label>
+                            <input type="text" id="edit-name-${
+                              club.id
+                            }" value="${club.name}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Description</label>
+                            <textarea id="edit-description-${
+                              club.id
+                            }" required>${club.description}</textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Category</label>
+                            <select id="edit-category-${club.id}" required>
+                                <option value="Sports" ${
+                                  club.category === "Sports" ? "selected" : ""
+                                }>Sports</option>
+                                <option value="Arts" ${
+                                  club.category === "Arts" ? "selected" : ""
+                                }>Arts</option>
+                                <option value="Technology" ${
+                                  club.category === "Technology"
+                                    ? "selected"
+                                    : ""
+                                }>Technology</option>
+                                <option value="Academics" ${
+                                  club.category === "Academics"
+                                    ? "selected"
+                                    : ""
+                                }>Academics</option>
+                                <option value="Community Service" ${
+                                  club.category === "Community Service"
+                                    ? "selected"
+                                    : ""
+                                }>Community Service</option>
+                                <option value="Cultural" ${
+                                  club.category === "Cultural" ? "selected" : ""
+                                }>Cultural</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tags (comma separated)</label>
+                            <input type="text" id="edit-tags-${
+                              club.id
+                            }" value="${club.tags.join(", ")}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Image URL</label>
+                            <input type="url" id="edit-image-${
+                              club.id
+                            }" value="${club.image_url || ""}">
+                        </div>
+                        <button class="save-edit-btn" data-club-id="${
+                          club.id
+                        }">Save Changes</button>
+                        <button class="cancel-edit-btn" data-club-id="${
+                          club.id
+                        }">Cancel</button>
+                        <div id="edit-message-${club.id}" class="message"></div>
+                    </div>
+                    
+                    <div class="members-container" id="members-${
+                      club.id
+                    }" style="display:none;">
+                        <h4>Members</h4>
+                        <ul id="members-list-${club.id}"></ul>
+                    </div>
+                    
+                    <div class="announcement-form" id="announcement-form-${
+                      club.id
+                    }" style="display:none;">
+                        <h4>New Announcement</h4>
+                        <textarea id="announcement-text-${club.id}"></textarea>
+                        <button class="post-announcement-btn" data-club-id="${
+                          club.id
+                        }">Post Announcement</button>
+                    </div>
+                `;
+
+          adminClubsContainer.appendChild(clubSection);
+        });
+
+        // Modal close functionality
+        document.querySelectorAll(".modal-close").forEach((btn) => {
+          btn.addEventListener("click", function () {
+            // Find the parent modal overlay
+            const modalOverlay = this.closest(".modal-overlay");
+            if (modalOverlay) {
+              modalOverlay.style.display = "none";
+            }
+          });
+        });
+
+        // Close modal when clicking outside the modal content
+        document.querySelectorAll(".modal-overlay").forEach((overlay) => {
+          overlay.addEventListener("click", function (e) {
+            if (e.target === this) {
+              this.style.display = "none";
+            }
+          });
+        });
+
+        // View members functionality
+        document.querySelectorAll(".view-members-btn").forEach((btn) => {
+          btn.addEventListener("click", function () {
+            const clubId = parseInt(this.getAttribute("data-club-id"));
+            const club = clubs.find((c) => c.id === clubId);
+
+            // Set up modal content
+            const modalContent = document.getElementById(
+              "members-modal-content"
+            );
+            modalContent.innerHTML =
+              '<ul id="modal-members-list" class="members-list"></ul>';
+            const membersList = document.getElementById("modal-members-list");
+
+            // Populate members
+            club.members.forEach((member) => {
+              const li = document.createElement("li");
+              li.innerHTML = `
+                ${member} 
+                ${
+                  member !== club.admin_username
+                    ? `<button class="remove-member-btn" data-club-id="${clubId}" data-member="${member}">Remove</button>`
+                    : "<span class='admin-badge'>Admin</span>"
+                }
+              `;
+              membersList.appendChild(li);
+            });
+
+            // Show modal
+            document.getElementById("members-modal-overlay").style.display =
+              "flex";
+          });
+        });
+
+        // Add announcement functionality
+        document.querySelectorAll(".add-announcement-btn").forEach((btn) => {
+          btn.addEventListener("click", function () {
+            const clubId = this.getAttribute("data-club-id");
+
+            // Store the club ID on the post button
+            document
+              .getElementById("modal-post-announcement-btn")
+              .setAttribute("data-club-id", clubId);
+
+            // Clear any previous text
+            document.getElementById("modal-announcement-text").value = "";
+
+            // Show modal
+            document.getElementById(
+              "announcement-modal-overlay"
+            ).style.display = "flex";
+          });
+        });
+
+        // Post announcement functionality
+        document
+          .getElementById("modal-post-announcement-btn")
+          .addEventListener("click", function () {
+            const clubId = parseInt(this.getAttribute("data-club-id"));
+            const club = clubs.find((c) => c.id === clubId);
+            const text = document
+              .getElementById("modal-announcement-text")
+              .value.trim();
+
+            if (text) {
+              club.announcements.push(text);
+              storage.saveClubs(clubs);
+
+              // Show success message
+              const messageEl = document.createElement("div");
+              messageEl.className = "message success";
+              messageEl.textContent = "Announcement posted successfully!";
+              document
+                .getElementById("announcement-modal-content")
+                .appendChild(messageEl);
+
+              // Clear input
+              document.getElementById("modal-announcement-text").value = "";
+
+              // Hide message after delay
+              setTimeout(() => {
+                messageEl.remove();
+                document.getElementById(
+                  "announcement-modal-overlay"
+                ).style.display = "none";
+              }, 1500);
+            }
+          });
+
+        // Delete club functionality
+        document.querySelectorAll(".delete-club-btn").forEach((btn) => {
+          btn.addEventListener("click", function () {
+            const clubId = parseInt(this.getAttribute("data-club-id"));
+            const club = clubs.find((c) => c.id === clubId);
+
+            if (
+              confirm(
+                `Are you sure you want to delete "${club.name}"? This action cannot be undone.`
+              )
+            ) {
+              const result = deleteClub(clubId, currentUser.username);
+              if (result.success) {
+                alert("Club deleted successfully!");
+                location.reload(); // Refresh the page to update the club list
+              } else {
+                alert(result.message);
+              }
+            }
+          });
+        });
+
+        // Edit club functionality
+        document.querySelectorAll(".edit-club-btn").forEach((btn) => {
+          btn.addEventListener("click", function () {
+            const clubId = parseInt(this.getAttribute("data-club-id"));
+            const club = clubs.find((c) => c.id === clubId);
+
+            // Set up modal content
+            const modalContent = document.getElementById(
+              "edit-club-modal-content"
+            );
+            modalContent.innerHTML = `
+              <div class="form-group">
+                <label>Club Name</label>
+                <input type="text" id="modal-edit-name" value="${
+                  club.name
+                }" required>
+              </div>
+              <div class="form-group">
+                <label>Description</label>
+                <textarea id="modal-edit-description" required>${
+                  club.description
+                }</textarea>
+              </div>
+              <div class="form-group">
+                <label>Category</label>
+                <select id="modal-edit-category" required>
+                  <option value="Sports" ${
+                    club.category === "Sports" ? "selected" : ""
+                  }>Sports</option>
+                  <option value="Arts" ${
+                    club.category === "Arts" ? "selected" : ""
+                  }>Arts</option>
+                  <option value="Technology" ${
+                    club.category === "Technology" ? "selected" : ""
+                  }>Technology</option>
+                  <option value="Academics" ${
+                    club.category === "Academics" ? "selected" : ""
+                  }>Academics</option>
+                  <option value="Community Service" ${
+                    club.category === "Community Service" ? "selected" : ""
+                  }>Community Service</option>
+                  <option value="Cultural" ${
+                    club.category === "Cultural" ? "selected" : ""
+                  }>Cultural</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Tags (comma separated)</label>
+                <input type="text" id="modal-edit-tags" value="${club.tags.join(
+                  ", "
+                )}" required>
+              </div>
+              <div class="form-group">
+                <label>Image URL</label>
+                <input type="url" id="modal-edit-image" value="${
+                  club.image_url || ""
+                }">
+              </div>
+              <div class="modal-footer">
+                <button class="cancel-edit-btn" id="modal-cancel-edit-btn">Cancel</button>
+                <button class="save-edit-btn" id="modal-save-edit-btn" data-club-id="${clubId}">Save Changes</button>
+              </div>
+              <div id="modal-edit-message" class="message"></div>
+            `;
+
+            // Show modal
+            document.getElementById("edit-club-modal-overlay").style.display =
+              "flex";
+
+            // Add event listeners for buttons
+            document
+              .getElementById("modal-cancel-edit-btn")
+              .addEventListener("click", function () {
+                document.getElementById(
+                  "edit-club-modal-overlay"
+                ).style.display = "none";
+              });
+
+            document
+              .getElementById("modal-save-edit-btn")
+              .addEventListener("click", function () {
+                saveClubChanges(clubId);
+              });
+          });
+        });
+
+        // Function to save club changes from modal
+        function saveClubChanges(clubId) {
+          const messageEl = document.getElementById("modal-edit-message");
+
+          const updates = {
+            name: document.getElementById("modal-edit-name").value,
+            description: document.getElementById("modal-edit-description")
+              .value,
+            category: document.getElementById("modal-edit-category").value,
+            tags: document
+              .getElementById("modal-edit-tags")
+              .value.split(",")
+              .map((tag) => tag.trim())
+              .filter((tag) => tag),
+            imageUrl: document.getElementById("modal-edit-image").value,
+          };
+
+          const result = editClub(clubId, currentUser.username, updates);
+
+          if (result.success) {
+            messageEl.textContent = "Changes saved successfully!";
+            messageEl.className = "message success";
+
+            // Update the displayed club info
+            const clubSection = document.querySelector(
+              `.admin-club[data-club-id="${clubId}"]`
+            );
+            clubSection.querySelector("h3").textContent = result.club.name;
+            clubSection.querySelector("p").textContent =
+              result.club.description;
+
+            // Hide the modal after 1 second
+            setTimeout(() => {
+              document.getElementById("edit-club-modal-overlay").style.display =
+                "none";
+              messageEl.textContent = "";
+              messageEl.className = "message";
+            }, 1000);
+          } else {
+            messageEl.textContent = result.message || "Failed to save changes";
+            messageEl.className = "message error";
+          }
+        }
+
+        // Remove member functionality for modal
+        document
+          .getElementById("members-modal-content")
+          .addEventListener("click", function (e) {
+            if (e.target.classList.contains("remove-member-btn")) {
+              const clubId = parseInt(e.target.getAttribute("data-club-id"));
+              const member = e.target.getAttribute("data-member");
+              const club = clubs.find((c) => c.id === clubId);
+
+              if (
+                confirm(
+                  `Are you sure you want to remove ${member} from this club?`
+                )
+              ) {
+                if (club) {
+                  // Remove member from club
+                  club.members = club.members.filter((m) => m !== member);
+                  storage.saveClubs(clubs);
+
+                  // Remove member from user's joined clubs
+                  const users = storage.getUsers();
+                  const user = users.find((u) => u.username === member);
+                  if (user) {
+                    user.joinedClubs = user.joinedClubs.filter(
+                      (id) => id !== clubId
+                    );
+                    storage.saveUsers(users);
+                  }
+
+                  // Update club member count in the club section
+                  const clubSection = document.querySelector(
+                    `.admin-club[data-club-id="${clubId}"]`
+                  );
+                  const membersCount = clubSection.querySelector(
+                    ".members-count strong"
+                  );
+                  membersCount.textContent = club.members.length;
+
+                  // Refresh modal members list
+                  const membersList =
+                    document.getElementById("modal-members-list");
+                  membersList.innerHTML = "";
+                  club.members.forEach((m) => {
+                    const li = document.createElement("li");
+                    li.innerHTML = `
+                    ${m} 
+                    ${
+                      m !== club.admin_username
+                        ? `<button class="remove-member-btn" data-club-id="${clubId}" data-member="${m}">Remove</button>`
+                        : "<span class='admin-badge'>Admin</span>"
+                    }
+                  `;
+                    membersList.appendChild(li);
+                  });
+
+                  // Show success message
+                  const messageEl = document.createElement("div");
+                  messageEl.className = "message success";
+                  messageEl.textContent = `${member} was removed from the club.`;
+                  document
+                    .getElementById("members-modal-content")
+                    .appendChild(messageEl);
+
+                  // Remove message after 2 seconds
+                  setTimeout(() => {
+                    messageEl.remove();
+                  }, 2000);
+                }
+              }
+            }
+          });
+      });
+    </script>
+  </body>
+</html>

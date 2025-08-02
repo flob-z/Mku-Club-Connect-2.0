@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login - MKU Club Connect</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>MKU Club Connect</h1>
+    </header>
+
+    <main class="auth-container">
+      <h2>Login to Your Account</h2>
+      <form id="login-form">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input
+            type="text"
+            id="username"
+            name="username"
+            required
+            placeholder="Enter your username"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            required
+            placeholder="Enter your password"
+          />
+        </div>
+
+        <button type="submit" id="login-button">
+          <span id="button-text">Login</span>
+          <span
+            id="loading-spinner"
+            class="spinner"
+            style="display: none"
+          ></span>
+        </button>
+        <div id="login-message" class="message"></div>
+      </form>
+
+      <p>Don't have an account? <a href="signup.html">Sign up here</a></p>
+    </main>
+
+    <style>
+      .spinner {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        border-top-color: #fff;
+        animation: spin 1s ease-in-out infinite;
+        margin-left: 10px;
+        vertical-align: middle;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      button:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+      }
+
+      .message.error {
+        color: #dc3545;
+        background-color: #f8d7da;
+        border: 1px solid #f5c6cb;
+        padding: 10px;
+        border-radius: 4px;
+        margin-top: 10px;
+      }
+
+      .message.success {
+        color: #28a745;
+        background-color: #d4edda;
+        border: 1px solid #c3e6cb;
+        padding: 10px;
+        border-radius: 4px;
+        margin-top: 10px;
+      }
+
+      .form-group input:focus {
+        outline: none;
+        border-color: #007bff;
+        box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+      }
+    </style>
+
+    <script src="app.js"></script>
+    <script>
+      document
+        .getElementById("login-form")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+
+          const username = document.getElementById("username").value.trim();
+          const password = document.getElementById("password").value;
+          const messageEl = document.getElementById("login-message");
+          const loginButton = document.getElementById("login-button");
+          const buttonText = document.getElementById("button-text");
+          const spinner = document.getElementById("loading-spinner");
+
+          // Clear previous messages
+          messageEl.textContent = "";
+          messageEl.className = "message";
+
+          // Basic validation
+          if (!username || !password) {
+            messageEl.textContent = "Please fill in all fields";
+            messageEl.classList.add("error");
+            return;
+          }
+
+          // Show loading state
+          loginButton.disabled = true;
+          buttonText.textContent = "Logging in...";
+          spinner.style.display = "inline-block";
+
+          try {
+            // Simulate network delay for demo
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+
+            const result = login(username, password);
+
+            if (result.success) {
+              messageEl.textContent = "Login successful! Redirecting...";
+              messageEl.classList.add("success");
+
+              // Redirect to recommendations page after 1 second
+              setTimeout(() => {
+                window.location.href = "recommendations.html";
+              }, 1000);
+            } else {
+              messageEl.textContent =
+                result.message || "Login failed. Please try again.";
+              messageEl.classList.add("error");
+
+              // Reset form
+              document.getElementById("password").value = "";
+              document.getElementById("password").focus();
+            }
+          } catch (error) {
+            messageEl.textContent = "An error occurred. Please try again.";
+            messageEl.classList.add("error");
+          } finally {
+            // Reset button state
+            loginButton.disabled = false;
+            buttonText.textContent = "Login";
+            spinner.style.display = "none";
+          }
+        });
+
+      // Add input event listeners for real-time validation
+      document
+        .getElementById("username")
+        .addEventListener("input", function (e) {
+          const messageEl = document.getElementById("login-message");
+          if (e.target.value.trim().length < 3) {
+            messageEl.textContent =
+              "Username must be at least 3 characters long";
+            messageEl.className = "message error";
+          } else {
+            messageEl.textContent = "";
+            messageEl.className = "message";
+          }
+        });
+
+      document
+        .getElementById("password")
+        .addEventListener("input", function (e) {
+          const messageEl = document.getElementById("login-message");
+          if (e.target.value.length < 6) {
+            messageEl.textContent =
+              "Password must be at least 6 characters long";
+            messageEl.className = "message error";
+          } else {
+            messageEl.textContent = "";
+            messageEl.className = "message";
+          }
+        });
+    </script>
+  </body>
+</html>

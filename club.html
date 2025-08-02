@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Club Details - MKU Club Connect</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>MKU Club Connect</h1>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="recommendations.html">Clubs</a>
+        <a id="admin-nav-link" style="display: none" href="admin.html">Admin</a>
+        <a href="#" id="logout-nav-link">Logout</a>
+      </nav>
+    </header>
+
+    <main>
+      <section id="club-details">
+        <div id="club-image" class="club-image" style="display: none"></div>
+        <h2 id="club-name"></h2>
+        <p class="club-category" id="club-category"></p>
+        <p id="club-description"></p>
+        <div class="club-tags" id="club-tags"></div>
+
+        <div class="club-meta">
+          <p>
+            <span class="meta-label">Rating</span>
+            <span class="meta-value"><span id="club-rating"></span>/5</span>
+            <span class="meta-subtext"
+              ><span id="rating-count"></span> ratings</span
+            >
+          </p>
+          <p>
+            <span class="meta-label">Members</span>
+            <span class="meta-value">
+              <span id="club-members"></span>
+              <span id="member-label"></span>
+            </span>
+          </p>
+          <p>
+            <span class="meta-label">Admin</span>
+            <span class="meta-value" id="club-admin"></span>
+          </p>
+        </div>
+
+        <div id="club-actions">
+          <button id="join-btn">Join Club</button>
+          <button id="leave-btn" style="display: none">Leave Club</button>
+        </div>
+      </section>
+
+      <section class="announcements-section">
+        <h3>Announcements</h3>
+        <div id="announcements-container"></div>
+
+        <div id="admin-announcement-form" style="display: none">
+          <h4>Add New Announcement</h4>
+          <textarea
+            id="new-announcement"
+            placeholder="Enter announcement text"
+            class="form-group textarea"
+          ></textarea>
+          <button id="add-announcement-btn">Post Announcement</button>
+        </div>
+      </section>
+
+      <section id="rating-section" style="display: none">
+        <h3>Rate this Club</h3>
+        <div class="star-rating">
+          <span data-value="1">☆</span>
+          <span data-value="2">☆</span>
+          <span data-value="3">☆</span>
+          <span data-value="4">☆</span>
+          <span data-value="5">☆</span>
+        </div>
+        <p id="rating-message"></p>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const urlParams = new URLSearchParams(window.location.search);
+        const clubId = parseInt(urlParams.get("id"));
+        const currentUser = storage.getCurrentUser();
+        const clubs = storage.getClubs();
+        const club = clubs.find((c) => c.id === clubId);
+
+        if (!club) {
+          document.body.innerHTML =
+            '<h1>Club not found</h1><p><a href="recommendations.html">Back to clubs</a></p>';
+          return;
+        }
+
+        // Display club image if available
+        const clubImageContainer = document.getElementById("club-image");
+        if (club.image_url) {
+          clubImageContainer.style.display = "block";
+          clubImageContainer.innerHTML = `<img src="${club.image_url}" alt="${club.name}">`;
+        }
+
+        // Show admin link if user has admin privileges for any club
+        if (currentUser) {
+          const clubs = storage.getClubs();
+          const hasAdminPrivileges = clubs.some(
+            (club) => club.admin_username === currentUser.username
+          );
+          if (hasAdminPrivileges) {
+            document.getElementById("admin-nav-link").style.display = "block";
+          }
+        }
+
+        // Logout functionality
+        document
+          .getElementById("logout-nav-link")
+          .addEventListener("click", function (e) {
+            e.preventDefault();
+            logout();
+            window.location.href = "index.html";
+          });
+
+        // Populate club details
+        document.getElementById("club-name").textContent = club.name;
+        document.getElementById("club-category").textContent = club.category;
+        document.getElementById("club-description").textContent =
+          club.description;
+        document.getElementById("club-rating").textContent =
+          club.rating.toFixed(1);
+        document.getElementById("rating-count").textContent = club.ratings
+          ? Object.keys(club.ratings).length
+          : 0;
+        document.getElementById("club-members").textContent =
+          club.members.length;
+        document.getElementById("member-label").textContent =
+          club.members.length === 1 ? "member" : "members";
+        document.getElementById("club-admin").textContent = club.admin_username;
+
+        // Populate tags
+        const tagsContainer = document.getElementById("club-tags");
+        club.tags.forEach((tag) => {
+          const tagEl = document.createElement("span");
+          tagEl.textContent = tag;
+          tagsContainer.appendChild(tagEl);
+        });
+
+        // Join/Leave functionality
+        const joinBtn = document.getElementById("join-btn");
+        const leaveBtn = document.getElementById("leave-btn");
+
+        if (currentUser) {
+          const isMember = club.members.includes(currentUser.username);
+          const isAdmin = club.admin_username === currentUser.username;
+
+          if (isMember) {
+            joinBtn.style.display = "none";
+            leaveBtn.style.display = "inline-block";
+            document.getElementById("rating-section").style.display = "block";
+          }
+
+          if (isAdmin) {
+            document.getElementById("admin-announcement-form").style.display =
+              "block";
+          }
+        }
+
+        joinBtn.addEventListener("click", function () {
+          if (!currentUser) {
+            alert("Please login to join clubs");
+            window.location.href = "login.html";
+            return;
+          }
+
+          if (joinClub(clubId, currentUser.username)) {
+            joinBtn.style.display = "none";
+            leaveBtn.style.display = "inline-block";
+            document.getElementById("rating-section").style.display = "block";
+            document.getElementById("club-members").textContent =
+              club.members.length;
+            document.getElementById("member-label").textContent =
+              club.members.length === 1 ? "member" : "members";
+          }
+        });
+
+        leaveBtn.addEventListener("click", function () {
+          if (!currentUser) {
+            alert("Please login first");
+            return;
+          }
+
+          if (confirm("Are you sure you want to leave this club?")) {
+            const result = leaveClub(clubId, currentUser.username);
+            if (result.success) {
+              alert("You have left the club successfully");
+              location.reload(); // Refresh the page to update UI
+            } else {
+              alert(result.message);
+            }
+          }
+        });
+
+        // Display announcements
+        const announcementsContainer = document.getElementById(
+          "announcements-container"
+        );
+        if (club.announcements.length > 0) {
+          club.announcements.forEach((announcement) => {
+            const announcementEl = document.createElement("div");
+            announcementEl.className = "announcement";
+            announcementEl.innerHTML = `
+                        <p>${announcement}</p>
+                        <small>Posted by admin</small>
+                    `;
+            announcementsContainer.appendChild(announcementEl);
+          });
+        } else {
+          announcementsContainer.innerHTML = "<p>No announcements yet.</p>";
+        }
+
+        // Add announcement functionality
+        document
+          .getElementById("add-announcement-btn")
+          .addEventListener("click", function () {
+            const announcementText = document
+              .getElementById("new-announcement")
+              .value.trim();
+            if (announcementText) {
+              club.announcements.push(announcementText);
+              storage.saveClubs(clubs);
+
+              // Refresh announcements display
+              announcementsContainer.innerHTML = "";
+              club.announcements.forEach((announcement) => {
+                const announcementEl = document.createElement("div");
+                announcementEl.className = "announcement";
+                announcementEl.innerHTML = `
+                            <p>${announcement}</p>
+                            <small>Posted by admin</small>
+                        `;
+                announcementsContainer.appendChild(announcementEl);
+              });
+
+              document.getElementById("new-announcement").value = "";
+            }
+          });
+
+        // Star rating functionality
+        const stars = document.querySelectorAll(".star-rating span");
+
+        // Show current user's rating if they have one
+        if (currentUser && club.ratings && club.ratings[currentUser.username]) {
+          const userRating = club.ratings[currentUser.username];
+          updateStarDisplay(userRating);
+          document.getElementById(
+            "rating-message"
+          ).textContent = `You rated this club ${userRating} stars`;
+          document.getElementById("rating-message").style.color =
+            "var(--pure-white)";
+        }
+
+        stars.forEach((star) => {
+          star.addEventListener("click", function () {
+            if (!currentUser) {
+              alert("Please login to rate clubs");
+              return;
+            }
+
+            const rating = parseInt(this.getAttribute("data-value"));
+            const result = rateClub(clubId, currentUser.username, rating);
+
+            if (result.success) {
+              updateStarDisplay(rating);
+              document.getElementById(
+                "rating-message"
+              ).textContent = `You rated this club ${rating} stars!`;
+              document.getElementById("rating-message").style.color =
+                "var(--pure-white)";
+
+              // Update the displayed rating and count
+              document.getElementById("club-rating").textContent =
+                result.newRating.toFixed(1);
+              document.getElementById("rating-count").textContent =
+                result.ratingCount;
+            } else {
+              document.getElementById("rating-message").textContent =
+                result.message;
+              document.getElementById("rating-message").style.color = "red";
+            }
+          });
+        });
+
+        function updateStarDisplay(rating) {
+          stars.forEach((star, index) => {
+            if (index < rating) {
+              star.textContent = "★"; // Filled star
+              star.style.color = "#ffd700"; // Gold color
+            } else {
+              star.textContent = "☆"; // Empty star
+              star.style.color = "#ccc"; // Gray color
+            }
+          });
+        }
+      });
+    </script>
+  </body>
+</html>

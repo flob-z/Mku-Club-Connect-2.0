@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Club - MKU Club Connect</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>MKU Club Connect</h1>
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="recommendations.html">Clubs</a>
+            <a id="admin-link" style="display:none;" href="admin.html">Admin</a>
+            <a href="#" id="logout-link">Logout</a>
+        </nav>
+    </header>
+    
+    <main>
+        <section class="form-container">
+            <h2>Create a New Club</h2>
+            <form id="create-club-form">
+                <div class="form-group">
+                    <label for="club-name">Club Name *</label>
+                    <input type="text" id="club-name" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="club-description">Description *</label>
+                    <textarea id="club-description" rows="4" required></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="club-category">Category *</label>
+                    <select id="club-category" required>
+                        <option value="">Select a category</option>
+                        <option value="Sports">Sports</option>
+                        <option value="Arts">Arts</option>
+                        <option value="Technology">Technology</option>
+                        <option value="Academics">Academics</option>
+                        <option value="Community Service">Community Service</option>
+                        <option value="Cultural">Cultural</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="club-tags">Tags (comma separated) *</label>
+                    <input type="text" id="club-tags" placeholder="e.g., basketball, sports, competition" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="club-image">Image URL</label>
+                    <input type="url" id="club-image" placeholder="https://example.com/image.jpg">
+                </div>
+                
+                <button type="submit">Create Club</button>
+                <div id="create-message" class="message"></div>
+            </form>
+        </section>
+    </main>
+    
+    <script src="app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const currentUser = storage.getCurrentUser();
+            
+            if (!currentUser) {
+                alert('Please login to create a club');
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            // Show admin link if user has admin privileges for any club
+            if (currentUser) {
+                const clubs = storage.getClubs();
+                const hasAdminPrivileges = clubs.some(club => club.admin_username === currentUser.username);
+                if (hasAdminPrivileges) {
+                    document.getElementById('admin-link').style.display = 'block';
+                }
+            }
+            
+            // Logout functionality
+            document.getElementById('logout-link').addEventListener('click', function(e) {
+                e.preventDefault();
+                logout();
+                window.location.href = 'index.html';
+            });
+            
+            // Form submission
+            document.getElementById('create-club-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const name = document.getElementById('club-name').value.trim();
+                const description = document.getElementById('club-description').value.trim();
+                const category = document.getElementById('club-category').value;
+                const tagsInput = document.getElementById('club-tags').value.trim();
+                const imageUrl = document.getElementById('club-image').value.trim();
+                const messageEl = document.getElementById('create-message');
+                
+                if (!name || !description || !category || !tagsInput) {
+                    messageEl.textContent = 'Please fill in all required fields';
+                    messageEl.style.color = 'red';
+                    return;
+                }
+                
+                // Process tags
+                const tags = tagsInput.split(',').map(tag => tag.trim()).filter(tag => tag);
+                
+                // Create club
+                const club = createClub(
+                    name, 
+                    description, 
+                    category, 
+                    tags, 
+                    currentUser.username,
+                    imageUrl || ''
+                );
+                
+                if (club) {
+                    messageEl.textContent = 'Club created successfully! Redirecting to club page...';
+                    messageEl.style.color = 'green';
+                    
+                    // Redirect to club page after 2 seconds
+                    setTimeout(() => {
+                        window.location.href = `club.html?id=${club.id}`;
+                    }, 2000);
+                } else {
+                    messageEl.textContent = 'Failed to create club. Please try again.';
+                    messageEl.style.color = 'red';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

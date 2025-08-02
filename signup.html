@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign Up - MKU Club Connect</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>MKU Club Connect</h1>
+    </header>
+
+    <main class="auth-container">
+      <h2>Create Your Account</h2>
+      <form id="signup-form">
+        <div class="form-group">
+          <label for="new-username">Username</label>
+          <input
+            type="text"
+            id="new-username"
+            name="username"
+            required
+            placeholder="Choose a username (min. 3 characters)"
+          />
+          <small class="input-help"></small>
+        </div>
+
+        <div class="form-group">
+          <label for="new-password">Password</label>
+          <input
+            type="password"
+            id="new-password"
+            name="password"
+            required
+            placeholder="Choose a password (min. 6 characters)"
+          />
+          <small class="input-help"></small>
+        </div>
+
+        <div class="form-group">
+          <label for="interests">Your Interests (comma separated)</label>
+          <input
+            type="text"
+            id="interests"
+            name="interests"
+            placeholder="e.g., sports, music, technology"
+          />
+          <small class="input-help"
+            >Add interests to help us recommend clubs</small
+          >
+        </div>
+
+        <button type="submit" id="signup-button">
+          <span id="button-text">Sign Up</span>
+          <span
+            id="loading-spinner"
+            class="spinner"
+            style="display: none"
+          ></span>
+        </button>
+        <div id="signup-message" class="message"></div>
+      </form>
+
+      <p>Already have an account? <a href="login.html">Log in here</a></p>
+    </main>
+
+    <style>
+      .spinner {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        border-top-color: #fff;
+        animation: spin 1s ease-in-out infinite;
+        margin-left: 10px;
+        vertical-align: middle;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      button:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+      }
+
+      .message.error {
+        color: #dc3545;
+        background-color: #f8d7da;
+        border: 1px solid #f5c6cb;
+        padding: 10px;
+        border-radius: 4px;
+        margin-top: 10px;
+      }
+
+      .message.success {
+        color: #28a745;
+        background-color: #d4edda;
+        border: 1px solid #c3e6cb;
+        padding: 10px;
+        border-radius: 4px;
+        margin-top: 10px;
+      }
+
+      .form-group input:focus {
+        outline: none;
+        border-color: #007bff;
+        box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+      }
+
+      .input-help {
+        display: block;
+        margin-top: 5px;
+        color: #6c757d;
+        font-size: 0.875rem;
+      }
+
+      .input-help.error {
+        color: #dc3545;
+      }
+
+      .input-help.valid {
+        color: #28a745;
+      }
+    </style>
+
+    <script src="app.js"></script>
+    <script>
+      document
+        .getElementById("signup-form")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+
+          const username = document.getElementById("new-username").value.trim();
+          const password = document.getElementById("new-password").value;
+          const interestsInput = document.getElementById("interests").value;
+          const messageEl = document.getElementById("signup-message");
+          const signupButton = document.getElementById("signup-button");
+          const buttonText = document.getElementById("button-text");
+          const spinner = document.getElementById("loading-spinner");
+
+          // Clear previous messages
+          messageEl.textContent = "";
+          messageEl.className = "message";
+
+          // Basic validation
+          if (!username || !password) {
+            messageEl.textContent = "Please fill in all required fields";
+            messageEl.classList.add("error");
+            return;
+          }
+
+          if (username.length < 3) {
+            messageEl.textContent =
+              "Username must be at least 3 characters long";
+            messageEl.classList.add("error");
+            return;
+          }
+
+          if (password.length < 6) {
+            messageEl.textContent =
+              "Password must be at least 6 characters long";
+            messageEl.classList.add("error");
+            return;
+          }
+
+          // Show loading state
+          signupButton.disabled = true;
+          buttonText.textContent = "Creating Account...";
+          spinner.style.display = "inline-block";
+
+          try {
+            // Process interests
+            const interests = interestsInput
+              ? interestsInput
+                  .split(",")
+                  .map((i) => i.trim())
+                  .filter((i) => i)
+              : [];
+
+            // Simulate network delay for demo
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+
+            const result = signup(username, password, interests);
+
+            if (result.success) {
+              messageEl.textContent =
+                "Account created successfully! Redirecting to login...";
+              messageEl.classList.add("success");
+
+              // Redirect to login after 2 seconds
+              setTimeout(() => {
+                window.location.href = "login.html";
+              }, 2000);
+            } else {
+              messageEl.textContent =
+                result.message || "Signup failed. Please try again.";
+              messageEl.classList.add("error");
+            }
+          } catch (error) {
+            messageEl.textContent = "An error occurred. Please try again.";
+            messageEl.classList.add("error");
+          } finally {
+            // Reset button state
+            signupButton.disabled = false;
+            buttonText.textContent = "Sign Up";
+            spinner.style.display = "none";
+          }
+        });
+
+      // Real-time username validation
+      document
+        .getElementById("new-username")
+        .addEventListener("input", function (e) {
+          const username = e.target.value.trim();
+          const helpEl = e.target.nextElementSibling;
+
+          if (username.length === 0) {
+            helpEl.textContent = "Username is required";
+            helpEl.className = "input-help error";
+          } else if (username.length < 3) {
+            helpEl.textContent = "Username must be at least 3 characters long";
+            helpEl.className = "input-help error";
+          } else {
+            helpEl.textContent = "Username looks good!";
+            helpEl.className = "input-help valid";
+          }
+        });
+
+      // Real-time password validation
+      document
+        .getElementById("new-password")
+        .addEventListener("input", function (e) {
+          const password = e.target.value;
+          const helpEl = e.target.nextElementSibling;
+
+          if (password.length === 0) {
+            helpEl.textContent = "Password is required";
+            helpEl.className = "input-help error";
+          } else if (password.length < 6) {
+            helpEl.textContent = "Password must be at least 6 characters long";
+            helpEl.className = "input-help error";
+          } else {
+            helpEl.textContent = "Password meets requirements";
+            helpEl.className = "input-help valid";
+          }
+        });
+
+      // Format interests as tags
+      document
+        .getElementById("interests")
+        .addEventListener("input", function (e) {
+          const interests = e.target.value
+            .split(",")
+            .map((i) => i.trim())
+            .filter((i) => i);
+          const helpEl = e.target.nextElementSibling;
+
+          if (interests.length > 0) {
+            helpEl.textContent = `${interests.length} interest${
+              interests.length === 1 ? "" : "s"
+            } added`;
+            helpEl.className = "input-help valid";
+          } else {
+            helpEl.textContent = "Add interests to help us recommend clubs";
+            helpEl.className = "input-help";
+          }
+        });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Club Recommendations - MKU Club Connect</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>MKU Club Connect</h1>
+      <nav>
+        <a href="index.html">Home</a>
+        <a href="recommendations.html">Clubs</a>
+        <a id="admin-link" style="display: none" href="admin.html">Admin</a>
+        <a href="#" id="logout-link">Logout</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="search-section">
+        <h2>Find Clubs</h2>
+        <div class="create-club-btn-container" style="margin-bottom: 0.75rem">
+          <a
+            href="create-club.html"
+            class="create-club-btn"
+            style="
+              background-color: var(--netflix-red);
+              color: var(--pure-white);
+              padding: 12px 24px;
+              text-decoration: none;
+              border-radius: 6px;
+              display: inline-flex;
+              align-items: center;
+              font-weight: 600;
+              letter-spacing: 0.5px;
+              transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+              position: relative;
+              overflow: hidden;
+            "
+            onmouseover="
+              this.style.backgroundColor='#f40612';
+              this.style.transform='translateY(-2px)';
+              this.style.boxShadow='0 4px 20px rgba(0, 0, 0, 0.6)';
+              const gradient = document.createElement('div');
+              gradient.style.cssText = `
+                content: '';
+                position: absolute;
+                inset: 0;
+                background: linear-gradient(rgba(255, 255, 255, 0.1), transparent);
+                opacity: 1;
+                transition: opacity 0.3s ease;
+              `;
+              this.appendChild(gradient);
+            "
+            onmouseout="
+              this.style.backgroundColor='var(--netflix-red)';
+              this.style.transform='translateY(0)';
+              this.style.boxShadow='0 2px 10px rgba(0, 0, 0, 0.4)';
+              const gradient = this.querySelector('div');
+              if (gradient) gradient.remove();
+            "
+          >
+            <span style="margin-right: 8px">+</span>
+            Create New Club
+          </a>
+        </div>
+        <input
+          type="text"
+          id="search-input"
+          placeholder="Search clubs by name or tag..."
+        />
+        <div class="filters">
+          <select id="category-filter">
+            <option value="">All Categories</option>
+            <option value="Sports">Sports</option>
+            <option value="Arts">Arts</option>
+            <option value="Technology">Technology</option>
+            <option value="Academics">Academics</option>
+          </select>
+
+          <select id="rating-filter">
+            <option value="0">Any Rating</option>
+            <option value="4">4+ Stars</option>
+            <option value="3">3+ Stars</option>
+          </select>
+        </div>
+      </section>
+
+      <section id="clubs-container" class="clubs-grid">
+        <!-- Clubs will be dynamically loaded here -->
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const currentUser = storage.getCurrentUser();
+        const clubsContainer = document.getElementById("clubs-container");
+        const searchInput = document.getElementById("search-input");
+        const categoryFilter = document.getElementById("category-filter");
+        const ratingFilter = document.getElementById("rating-filter");
+
+        // Show admin link if user has admin privileges for any club
+        if (currentUser) {
+          const clubs = storage.getClubs();
+          const hasAdminPrivileges = clubs.some(
+            (club) => club.admin_username === currentUser.username
+          );
+          if (hasAdminPrivileges) {
+            document.getElementById("admin-link").style.display = "block";
+          }
+        }
+
+        // Logout functionality
+        document
+          .getElementById("logout-link")
+          .addEventListener("click", function (e) {
+            e.preventDefault();
+            logout();
+            window.location.href = "index.html";
+          });
+
+        // Load and display clubs
+        function loadClubs() {
+          const clubs = storage.getClubs();
+          const searchTerm = searchInput.value.toLowerCase();
+          const category = categoryFilter.value;
+          const minRating = parseInt(ratingFilter.value);
+
+          clubsContainer.innerHTML = "";
+
+          clubs
+            .filter((club) => {
+              // Apply search filter
+              if (
+                searchTerm &&
+                !club.name.toLowerCase().includes(searchTerm) &&
+                !club.tags.some((tag) => tag.toLowerCase().includes(searchTerm))
+              ) {
+                return false;
+              }
+
+              // Apply category filter
+              if (category && club.category !== category) {
+                return false;
+              }
+
+              // Apply rating filter
+              if (minRating > 0 && club.rating < minRating) {
+                return false;
+              }
+
+              return true;
+            })
+            .forEach((club) => {
+              const clubCard = document.createElement("div");
+              clubCard.className = "club-card";
+
+              const isMember =
+                currentUser && club.members.includes(currentUser.username);
+
+              clubCard.innerHTML = `
+                        ${
+                          club.image_url
+                            ? `<div class="club-image"><img src="${club.image_url}" alt="${club.name}"></div>`
+                            : `<div class="club-image"><img src="https://source.unsplash.com/random/400x320/?${encodeURIComponent(
+                                club.category.toLowerCase()
+                              )}" alt="${club.name}"></div>`
+                        }
+                        <div class="club-content">
+                            <h3>${club.name}</h3>
+                            <p class="club-category">${club.category}</p>
+                            <p>${club.description}</p>
+                            <div class="club-tags">
+                                ${club.tags
+                                  .map((tag) => `<span>${tag}</span>`)
+                                  .join("")}
+                            </div>
+                            <div class="club-info">
+                                <p class="club-rating">
+                                    <span class="star">★</span> ${club.rating.toFixed(
+                                      1
+                                    )}/5
+                                </p>
+                                <p class="club-members">
+                                    <span class="icon">👥</span> ${
+                                      club.members.length
+                                    } ${
+                club.members.length === 1 ? "member" : "members"
+              }
+                                </p>
+                            </div>
+                            <div class="club-actions">
+                                <button class="join-btn" data-club-id="${
+                                  club.id
+                                }" ${isMember ? "disabled" : ""}>
+                                    ${isMember ? "Joined" : "Join Club"}
+                                </button>
+                                <a href="club.html?id=${
+                                  club.id
+                                }" class="view-btn">View Details</a>
+                            </div>
+                        </div>
+                    `;
+
+              clubsContainer.appendChild(clubCard);
+            });
+        }
+
+        // Initial load
+        loadClubs();
+
+        // Add event listeners for filtering
+        searchInput.addEventListener("input", loadClubs);
+        categoryFilter.addEventListener("change", loadClubs);
+        ratingFilter.addEventListener("change", loadClubs);
+
+        // Join club functionality
+        clubsContainer.addEventListener("click", function (e) {
+          if (e.target.classList.contains("join-btn") && currentUser) {
+            const clubId = parseInt(e.target.getAttribute("data-club-id"));
+
+            if (joinClub(clubId, currentUser.username)) {
+              e.target.textContent = "Joined";
+              e.target.disabled = true;
+            }
+          }
+        });
+      });
+    </script>
+  </body>
+</html>
